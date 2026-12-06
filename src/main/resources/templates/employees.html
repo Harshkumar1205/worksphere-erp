@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Employees - WorkSphere ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f4f6f9;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .employee-header-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+    }
+    .employee-table-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .dept-badge {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-weight: 600;
+    }
+    .action-icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      transition: transform 0.15s ease;
+    }
+    .action-icon-btn:hover {
+      transform: translateY(-1px);
+    }
+    #employeesDataTable tbody tr {
+      transition: background-color 0.15s ease;
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+<div id="dynamic-content-area" class="container-fluid p-4">
+
+  <!-- Top Header & Breadcrumb -->
+  <div class="employee-header-card p-4 mb-4 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1 small">
+          <li class="breadcrumb-item">
+            <a th:href="@{/dashboard}" onclick="return navigateSpa(event, '/dashboard', 'ERP Overview')"
+               class="text-decoration-none text-muted">
+              Dashboard
+            </a>
+          </li>
+          <li class="breadcrumb-item active text-primary fw-semibold" aria-current="page">Employees</li>
+        </ol>
+      </nav>
+      <h3 class="fw-bold text-dark mb-0">
+        <i class="fa-solid fa-users text-primary me-2"></i>Employee Directory
+      </h3>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <!-- Department Filter -->
+      <select id="deptFilterSelect" onchange="filterEmployees()" class="form-select bg-white" style="width: 155px;">
+        <option value="">All Departments</option>
+        <option value="IT">IT</option>
+        <option value="Sales">Sales</option>
+        <option value="HR">HR</option>
+        <option value="Finance">Finance</option>
+      </select>
+
+      <!-- Instant Search -->
+      <div class="input-group" style="width: 230px;">
+        <span class="input-group-text bg-white border-end-0 text-muted">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </span>
+        <input type="text" id="empSearchInput" onkeyup="filterEmployees()"
+               class="form-control bg-white border-start-0" placeholder="Search employee...">
+      </div>
+
+      <!-- Add Employee Button -->
+      <a th:href="@{/employees/new}" onclick="return navigateSpa(event, '/employees/new', 'Add Employee')"
+         class="btn btn-primary px-3 py-2 fw-semibold shadow-sm d-inline-flex align-items-center gap-2">
+        <i class="fa-solid fa-user-plus"></i> Add Employee
+      </a>
+    </div>
+  </div>
+
+  <!-- Employee Table Card -->
+  <div class="card employee-table-card shadow-sm bg-white border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="employeesDataTable">
+          <thead class="table-dark">
+          <tr>
+            <th class="py-3 ps-4">ID</th>
+            <th class="py-3">Name</th>
+            <th class="py-3">Email</th>
+            <th class="py-3">Department</th>
+            <th class="py-3">Designation</th>
+            <th class="py-3">Salary</th>
+            <th class="py-3 text-end pe-4">Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="emp : ${employees}" class="emp-row">
+            <td class="ps-4 fw-semibold text-muted" th:text="${emp.id}">1</td>
+            <td class="fw-bold text-dark" th:text="${emp.firstName + ' ' + emp.lastName}">John Doe</td>
+            <td class="text-secondary" th:text="${emp.email}">john@example.com</td>
+            <td class="emp-dept">
+              <span class="badge rounded-pill dept-badge px-3 py-2" th:text="${emp.department}">IT</span>
+            </td>
+            <td class="text-dark" th:text="${emp.designation != null && !#strings.isEmpty(emp.designation) ? emp.designation : '—'}">Developer</td>
+            <td class="fw-semibold text-dark"
+                th:text="${emp.salary != null ? '₹' + #numbers.formatDecimal(emp.salary, 1, 'COMMA', 2, 'POINT') : 'N/A'}">
+              ₹0.00
+            </td>
+            <td class="text-end pe-4">
+              <div class="d-inline-flex gap-2">
+                <a th:href="@{/employees/edit/{id}(id=${emp.id})}"
+                   onclick="return navigateSpa(event, this.getAttribute('href'), 'Edit Employee')"
+                   class="btn btn-sm btn-warning text-dark action-icon-btn" title="Edit">
+                  <i class="fa-solid fa-pen"></i>
+                </a>
+                <a th:href="@{/employees/delete/{id}(id=${emp.id})}"
+                   class="btn btn-sm btn-danger action-icon-btn"
+                   onclick="return confirm('Delete this employee?')" title="Delete">
+                  <i class="fa-solid fa-trash"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <!-- No Filter Match Row -->
+          <tr id="noFilterMatchRow" style="display: none;">
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="fa-solid fa-filter-circle-xmark me-2"></i>No matching employees found for your search or filter.
+            </td>
+          </tr>
+
+          <!-- Empty DB Row -->
+          <tr th:if="${#lists.isEmpty(employees)}">
+            <td colspan="7" class="text-center text-muted py-5">
+              <i class="fa-solid fa-folder-open fa-2x d-block mb-2 opacity-50"></i>
+              No employees found. Click <strong>Add Employee</strong> to create one.
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function navigateSpa(event, url, title) {
+    if (typeof loadContent === 'function') {
+      event.preventDefault();
+      loadContent(url, title);
+      return false;
+    }
+    return true;
+  }
+
+  function filterEmployees() {
+    const searchInput = document.getElementById('empSearchInput');
+    const deptSelect = document.getElementById('deptFilterSelect');
+    const noMatchRow = document.getElementById('noFilterMatchRow');
+
+    const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+    const selectedDept = deptSelect ? deptSelect.value.toLowerCase().trim() : '';
+
+    const rows = document.querySelectorAll('#employeesDataTable tbody tr.emp-row');
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+      const fullText = row.innerText.toLowerCase();
+      const deptCell = row.querySelector('.emp-dept');
+      const deptText = deptCell ? deptCell.innerText.toLowerCase().trim() : '';
+
+      const matchesQuery = !query || fullText.includes(query);
+      const matchesDept = !selectedDept || deptText === selectedDept;
+
+      if (matchesQuery && matchesDept) {
+        row.style.display = '';
+        visibleCount++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    if (noMatchRow && rows.length > 0) {
+      noMatchRow.style.display = visibleCount === 0 ? '' : 'none';
+    }
+  }
+</script>
+</body>
+</html>
